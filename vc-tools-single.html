@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VC Tools – Single‑File PWA</title>
+<meta name="theme-color" content="#0b132b">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAACXBIWXMAAAsSAAALEgHS3X78AAABcElEQVR4nO3UsQ3CMBRF0c1v0q2gk0B4Vg8l2E5p5l1mQqk8k1E1x6W2m8y9kFQn3nq0gEAAAAAAAAAAAAA4I3q0Cw7z2mXw9aXzq1b7m0f9i9n8Wg7g7g7g7g7g7g7g7g7g7g7g7g7g7g7g7g7g7g7g7g7g7j4i6YxWvF4jJgS6bVq9Y2gk+EJ6gqg4vYQ7w7cZrWwRr2p7j3mJm0yW6W0O3k7h0m7vX6Qy8lX8m3p8R8kV8T0r3b9k1VvQv8b7zv0b+o9Eo/2u9YQGm6P6m1i2eK7n0f0q4un8QZ8p3r1C5mVb8H2y2Qw3X9e1b8T3b0J8z5oQ1EAAAAAAAAAAAAAALwJg8m0n8b8JgAAAAAASUVORK5CYII=">
+<style>
+  :root{--bg:#0b132b;--card:#1c2541;--accent:#3a506b;--text:#fff;--muted:#a7b2c3}
+  *{box-sizing:border-box} html,body{height:100%} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  header{padding:16px 20px;background:linear-gradient(180deg,#0b132b 0%,#111b39 100%);position:sticky;top:0;z-index:10}
+  h1{font-size:20px;margin:0} .muted{color:var(--muted);font-size:13px}
+  .container{padding:16px} .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .tab{padding:10px 14px;border-radius:10px;background:#1c2541;cursor:pointer;border:1px solid #2a355a}
+  .tab.active{background:var(--accent)}
+  .card{background:#1c2541;border:1px solid #2a355a;border-radius:14px;padding:14px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input,select,button{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2a355a;background:#121a35;color:#fff;outline:none}
+  .kv{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed #2a355a}
+  .kv:last-child{border-bottom:none} .small{font-size:12px} .btn{background:var(--accent);border:none;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>VC Tools – Projektion & LED‑Wall (Single‑File)</h1>
+  <div class="muted small">Offline‑fähig – diese eine Datei auf GitHub Pages hochladen, fertig.</div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" data-tab="proj">Projektion</div>
+    <div class="tab" data-tab="led">LED‑Wall</div>
+  </div>
+
+  <!-- Projektion -->
+  <section id="tab-proj" class="card">
+    <div class="grid">
+      <div><label>Bildbreite (m)</label><input id="p-w" inputmode="decimal" placeholder="z. B. 6.0"></div>
+      <div><label>Throw Ratio</label><input id="p-tr" inputmode="decimal" placeholder="z. B. 1.5"></div>
+      <div><label>Abstand (m)</label><input id="p-d" inputmode="decimal" placeholder="z. B. 9.0"></div>
+    </div>
+    <div class="small muted" style="margin-top:8px">Zwei Felder ausfüllen → drittes wird berechnet.</div>
+    <div id="p-out" class="card" style="margin-top:12px"></div>
+  </section>
+
+  <!-- LED-Wall -->
+  <section id="tab-led" class="card" style="display:none">
+    <div class="grid">
+      <div><label>Cabinet Breite (m)</label><input id="c-w" value="0.5" inputmode="decimal"></div>
+      <div><label>Cabinet Höhe (m)</label><input id="c-h" value="0.5" inputmode="decimal"></div>
+      <div><label>Pixel X pro Cabinet</label><input id="c-px" value="256" inputmode="numeric"></div>
+      <div><label>Pixel Y pro Cabinet</label><input id="c-py" value="256" inputmode="numeric"></div>
+    </div>
+
+    <h3 class="small" style="margin:12px 0 4px">Zielmaße → Module & Pixel</h3>
+    <div class="grid">
+      <div><label>Breite (m)</label><input id="led-w" value="6" inputmode="decimal"></div>
+      <div><label>Höhe (m)</label><input id="led-h" value="4" inputmode="decimal"></div>
+    </div>
+    <div id="led-size-out" class="card" style="margin-top:10px"></div>
+
+    <h3 class="small" style="margin:12px 0 4px">Module → Maße & Pixel</h3>
+    <div class="grid">
+      <div><label>Module X</label><input id="led-nx" inputmode="numeric"></div>
+      <div><label>Module Y</label><input id="led-ny" inputmode="numeric"></div>
+    </div>
+    <div id="led-mod-out" class="card" style="margin-top:10px"></div>
+  </section>
+</div>
+
+<script>
+// Tabs
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); t.classList.add('active');
+  document.querySelectorAll('section[id^="tab-"]').forEach(s=>s.style.display='none');
+  document.getElementById('tab-'+t.dataset.tab).style.display='';
+}));
+
+function num(s){ return Number(String(s||'').replace(',', '.')); }
+function fmt(n,d=3){ if(!isFinite(n)) return '—'; return new Intl.NumberFormat('de-DE',{maximumFractionDigits:d}).format(n); }
+
+// Projection
+const Pw = document.getElementById('p-w'), Ptr = document.getElementById('p-tr'), Pd = document.getElementById('p-d'), Pout = document.getElementById('p-out');
+function updProj(){
+  const w=num(Pw.value), tr=num(Ptr.value), d=num(Pd.value);
+  if(isFinite(w)&&isFinite(tr)) Pout.innerHTML = `<div class="kv"><span>Abstand (m)</span><b>${fmt(w*tr)}</b></div>`;
+  else if(isFinite(w)&&isFinite(d)) Pout.innerHTML = `<div class="kv"><span>Throw Ratio</span><b>${fmt(d/w)}</b></div>`;
+  else if(isFinite(tr)&&isFinite(d)) Pout.innerHTML = `<div class="kv"><span>Bildbreite (m)</span><b>${fmt(d/tr)}</b></div>`;
+  else Pout.innerHTML = '<span class="small muted">Bitte zwei Felder ausfüllen.</span>';
+}
+[Pw,Ptr,Pd].forEach(el=>el.addEventListener('input',updProj)); updProj();
+
+// LED
+const Cw=document.getElementById('c-w'), Ch=document.getElementById('c-h'), Cpx=document.getElementById('c-px'), Cpy=document.getElementById('c-py');
+const Lw=document.getElementById('led-w'), Lh=document.getElementById('led-h'), Lnx=document.getElementById('led-nx'), Lny=document.getElementById('led-ny');
+const Lsize=document.getElementById('led-size-out'), Lmod=document.getElementById('led-mod-out');
+function ceilDiv(a,b){ return Math.ceil(a/b); }
+function updSize(){
+  const cw=num(Cw.value), ch=num(Ch.value), px=parseInt(Cpx.value,10), py=parseInt(Cpy.value,10);
+  const W=num(Lw.value), H=num(Lh.value);
+  if(![cw,ch,px,py,W,H].every(x=>isFinite(x)&&x>0)){ Lsize.innerHTML='<span class="small muted">Fülle gültige Werte aus.</span>'; return; }
+  const nx=ceilDiv(W,cw), ny=ceilDiv(H,ch);
+  const w=nx*cw, h=ny*ch, rx=nx*px, ry=ny*py, pitch=(cw/px)*1000;
+  Lsize.innerHTML = `
+    <div class="kv"><span>Module (X×Y)</span><b>${nx} × ${ny}</b></div>
+    <div class="kv"><span>Maße (m)</span><b>${fmt(w)} × ${fmt(h)}</b></div>
+    <div class="kv"><span>Auflösung (px)</span><b>${rx} × ${ry}</b></div>
+    <div class="kv"><span>Pixelpitch (mm)</span><b>${fmt(pitch,2)}</b></div>`;
+}
+function updMod(){
+  const cw=num(Cw.value), ch=num(Ch.value), px=parseInt(Cpx.value,10), py=parseInt(Cpy.value,10);
+  const nx=parseInt(Lnx.value,10), ny=parseInt(Lny.value,10);
+  if(![cw,ch,px,py,nx,ny].every(x=>Number.isInteger(x)?x>0:isFinite(x)&&x>0)){ Lmod.innerHTML=''; return; }
+  const w=nx*cw, h=ny*ch, rx=nx*px, ry=ny*py, pitch=(cw/px)*1000;
+  Lmod.innerHTML = `
+    <div class="kv"><span>Maße (m)</span><b>${fmt(w)} × ${fmt(h)}</b></div>
+    <div class="kv"><span>Auflösung (px)</span><b>${rx} × ${ry}</b></div>
+    <div class="kv"><span>Pixelpitch (mm)</span><b>${fmt(pitch,2)}</b></div>`;
+}
+[Cw,Ch,Cpx,Cpy,Lw,Lh].forEach(el=>el.addEventListener('input',updSize));
+[Cw,Ch,Cpx,Cpy,Lnx,Lny].forEach(el=>el.addEventListener('input',updMod));
+updSize(); updMod();
+
+// Single-file Service Worker registration via Blob
+if('serviceWorker' in navigator){
+  const swCode = `
+    const CACHE='vc-single-v1';
+    self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./'])));});
+    self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});
+  `;
+  const blob = new Blob([swCode], {type: 'text/javascript'});
+  const url = URL.createObjectURL(blob);
+  window.addEventListener('load', ()=> navigator.serviceWorker.register(url).catch(console.error));
+}
+</script>
+</body>
+</html>
